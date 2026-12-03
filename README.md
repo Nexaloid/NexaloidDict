@@ -52,6 +52,19 @@ which is what a local build wants:
 python tools/sync_to_checkout.py --nexaloid ../Nexaloid
 ```
 
+## Releases
+
+Published at <https://github.com/Nexaloid/NexaloidDict/releases>. Each `dict-v<version>` tag builds the dictionary in CI,
+confirms a second build produces the same bytes, and attaches the artifact with a manifest
+and SHA-256:
+
+```console
+gh release download dict-v2026.1202.6 --repo Nexaloid/NexaloidDict
+```
+
+`https://github.com/Nexaloid/NexaloidDict/releases/latest/download/nexaloid.nxdict`
+always resolves to the newest artifact.
+
 ## Versioning
 
 Dictionary versions are dated like the other packages (`2026.1202.6`) and are independent of the
