@@ -1,0 +1,5 @@
+﻿# The dictionary is a byte-sensitive input: its compiled form is hashed and shipped, so a checkout
+# must not silently rewrite it. The compiler tolerates either line ending, but pinning the bytes
+# keeps a Windows clone from reporting the file as modified on every touch.
+*.tsv -text
+*.sha256 -text
