@@ -1,0 +1,9 @@
+# Build output and released artifacts.
+built/
+releases/*/nexaloid.nxdict
+
+# Tooling state.
+__pycache__/
+*.pyc
+.venv/
+.ruff_cache/

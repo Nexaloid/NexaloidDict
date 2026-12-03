@@ -1,0 +1,60 @@
+name: Build Dictionary
+
+on:
+  push:
+    tags: ["dict-v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Dictionary version, for example 2026.1202.6"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Compile and publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - name: Run format tests
+        run: python -m unittest discover -s tests -v
+      - name: Determine version
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "value=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=${GITHUB_REF_NAME#dict-v}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build dictionary and manifest
+        run: python tools/build_release.py --version "${{ steps.version.outputs.value }}"
+      - name: Confirm the build is reproducible
+        # The compiler is deterministic: a second run must produce the same bytes, otherwise the
+        # published checksum cannot be verified by anyone else.
+        run: |
+          before="$(sha256sum built/nexaloid.nxdict | cut -d' ' -f1)"
+          python tools/nxdict_builder.py dict/nexaloid.tsv built/nexaloid.nxdict
+          after="$(sha256sum built/nexaloid.nxdict | cut -d' ' -f1)"
+          test "$before" = "$after" || { echo "dictionary build is not deterministic" >&2; exit 1; }
+          echo "sha256: $after"
+      - name: Show manifest
+        run: cat "releases/${{ steps.version.outputs.value }}/manifest.json"
+      - name: Publish release
+        # gh is already on the runner and authenticated with GITHUB_TOKEN; a third-party release
+        # action would be another supply-chain surface for one command.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "dict-v${{ steps.version.outputs.value }}" \
+            --title "Dictionary ${{ steps.version.outputs.value }}" \
+            --notes-file "releases/${{ steps.version.outputs.value }}/manifest.json" \
+            built/nexaloid.nxdict \
+            "releases/${{ steps.version.outputs.value }}/nexaloid.nxdict.sha256" \
+            "releases/${{ steps.version.outputs.value }}/manifest.json"
