@@ -3,6 +3,8 @@
 The dictionary that Nexaloid tokenizes with: authoritative sources, the format they compile to,
 and the released artifacts every binding consumes.
 
+**English** · [中文](README.zh-CN.md)
+
 ## Why this repository exists
 
 The built dictionary, `nexaloid.nxdict`, is 78 MB. It used to be committed to `Nexaloid` alongside
@@ -25,7 +27,7 @@ than in source control. It lives here as a release artifact instead: sources in 
 | `releases/<version>/` | manifest and checksums for a published dictionary |
 | `tools/` | source builder and format compiler |
 | `tests/` | format and rejection tests |
-| `docs/format.md` | the NXDICT2 layout |
+| `docs/format.md` | the NXDICT3 layout, including the declared fold |
 
 ## Building
 
@@ -36,6 +38,12 @@ python tools/verify_dict.py built/nexaloid.nxdict
 ```
 
 `dict_builder.py` needs a base word list: pass `--jieba-dict` or have `jieba` installed.
+
+`tools/nxdict_builder.py` is a thin shim over `Nexaloid/tools/nxdict_builder.py`, found through
+`NEXALOID_DIR` or a sibling `Nexaloid/` checkout. The writer lives with the runtime that loads it, so
+the header, the fold declaration, and the trie layout cannot drift between the two repositories.
+`tools/sync_to_checkout.py` refuses to copy an artifact that is not NXDICT3 with the fold the shipped
+Chinese profile expects.
 
 ## How consumers use it
 
