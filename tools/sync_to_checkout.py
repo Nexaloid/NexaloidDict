@@ -18,6 +18,27 @@ BUILT = ROOT / "built" / "nexaloid.nxdict"
 SOURCES = ("nexaloid.tsv", "overlay.tsv", "demote.tsv")
 GENERATED = ("traditional.generated.tsv",)
 
+# The shipped Chinese profile folds with NFKC + case folding, and the runtime rejects
+# a dictionary whose declared fold disagrees with the profile loading it. Copying an
+# older header would replace a working dictionary with one that refuses to load, so
+# check before writing.
+EXPECTED_MAGIC = b"NXDICT4\0"
+EXPECTED_FOLD = (2, 1)
+
+
+def check_artifact(path: Path) -> None:
+    header = path.read_bytes()[:10]
+    if header[:8] != EXPECTED_MAGIC:
+        raise SystemExit(
+            f"{path} is not an NXDICT4 dictionary (magic {header[:8]!r}); "
+            "rebuild it: python tools/nxdict_builder.py dict/nexaloid.tsv built/nexaloid.nxdict"
+        )
+    if tuple(header[8:10]) != EXPECTED_FOLD:
+        raise SystemExit(
+            f"{path} declares fold {tuple(header[8:10])}, but the shipped profile needs "
+            f"{EXPECTED_FOLD} (NFKC + casefold)"
+        )
+
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -36,6 +57,7 @@ def main() -> int:
             f"missing {artifact}; build it first (python tools/build_release.py --version <v>) "
             "or pass --artifact"
         )
+    check_artifact(artifact)
     target.mkdir(parents=True, exist_ok=True)
     shutil.copy2(artifact, target / "nexaloid.nxdict")
     print(f"copied {artifact.name} -> {target / 'nexaloid.nxdict'} ({artifact.stat().st_size / 1e6:.1f} MB)")

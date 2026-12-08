@@ -30,8 +30,12 @@ def sha256(path: Path) -> str:
 
 
 def counts(built: Path) -> tuple[int, int, int]:
-    header = built.read_bytes()[:20]
-    codepoints, states, entries = struct.unpack_from("<3I", header, 8)
+    header = built.read_bytes()[:24]
+    if header[:8] in (b"NXDICT3\0", b"NXDICT4\0"):
+        # v3 and v4 declare the fold before the counts.
+        codepoints, states, entries = struct.unpack_from("<3I", header, 10)
+    else:
+        codepoints, states, entries = struct.unpack_from("<3I", header, 8)
     return codepoints, states, entries
 
 
@@ -62,6 +66,12 @@ def main() -> int:
     codepoints, states, entries = counts(BUILT)
     directory = RELEASES / args.version
     directory.mkdir(parents=True, exist_ok=True)
+    header = BUILT.read_bytes()[:10]
+    fold = {
+        "format": "NXDICT4",
+        "form": {0: "none", 1: "nfc", 2: "nfkc"}.get(header[8], "unknown"),
+        "case_fold": bool(header[9]),
+    }
     manifest = {
         "version": args.version,
         "artifact": "nexaloid.nxdict",
@@ -72,6 +82,9 @@ def main() -> int:
         "codepoints": codepoints,
         "states": states,
         "entries": entries,
+        # The runtime rejects a dictionary whose declared fold disagrees with the
+        # profile loading it, so every release records it.
+        "fold": fold,
     }
     (directory / "manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
