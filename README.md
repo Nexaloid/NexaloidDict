@@ -27,7 +27,7 @@ than in source control. It lives here as a release artifact instead: sources in 
 | `releases/<version>/` | manifest and checksums for a published dictionary |
 | `tools/` | source builder and format compiler |
 | `tests/` | format and rejection tests |
-| `docs/format.md` | the NXDICT3 layout, including the declared fold |
+| `docs/format.md` | the NXDICT4 layout, including the declared fold |
 
 ## Building
 
@@ -42,7 +42,7 @@ python tools/verify_dict.py built/nexaloid.nxdict
 `tools/nxdict_builder.py` is a thin shim over `Nexaloid/tools/nxdict_builder.py`, found through
 `NEXALOID_DIR` or a sibling `Nexaloid/` checkout. The writer lives with the runtime that loads it, so
 the header, the fold declaration, and the trie layout cannot drift between the two repositories.
-`tools/sync_to_checkout.py` refuses to copy an artifact that is not NXDICT3 with the fold the shipped
+`tools/sync_to_checkout.py` refuses to copy an artifact that is not NXDICT4 with the fold the shipped
 Chinese profile expects.
 
 ## How consumers use it
